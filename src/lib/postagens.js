@@ -32,7 +32,6 @@ export const POSTAGEM_VAZIA = { data: null, redes: [], formato: '' }
 export const ehPostagem = (cartao) =>
   cartao.postagem !== undefined ? cartao.postagem !== null : (cartao.etiquetas ?? []).includes(ETIQUETA_EXTERNA)
 
-export const postagemPadrao = (etiquetas = []) => (etiquetas.includes(ETIQUETA_EXTERNA) ? POSTAGEM_VAZIA : null)
 
 export const publicoDePostagem = (publico) => etiquetaDoPublico(publico) === ETIQUETA_EXTERNA
 
@@ -40,7 +39,12 @@ export const ehInterno = (etiquetas = []) => etiquetas.some((e) => ETIQUETAS_INT
 
 export const publicoInterno = (publico) => PUBLICOS_INTERNOS.includes(normalizar(publico))
 
-const ehGrupoInterno = (rede) => GRUPOS_INTERNOS.includes(rede)
+export const ehGrupoInterno = (rede) => GRUPOS_INTERNOS.includes(rede)
+
+// As redes e os grupos que o calendário acompanha. Outra rede (TikTok, por exemplo) não conta.
+export const redesDoCalendario = (postagem) => (postagem?.redes ?? []).filter((rede) => REDES.includes(rede) || ehGrupoInterno(rede))
+
+export const ERRO_SEM_REDE = 'Marque pelo menos uma rede para entrar no Calendário.'
 
 // O que o cartão marca: rede social, interna e envio interno. Sem rede informada, quem decide é a etiqueta.
 export function tiposDaPostagem(cartao) {
@@ -54,11 +58,10 @@ export function tiposDaPostagem(cartao) {
   return { redeSocial: !soInterna, interna: soInterna, envio }
 }
 
-// O Envio Interno fica só no cartão: entra no calendário quem também é postagem.
-export function entraNoCalendario(cartao) {
-  const { redeSocial, interna } = tiposDaPostagem(cartao)
-  return redeSocial || interna
-}
+// Pedido da pessoa em 16/12/2026: o calendário fica só com o que vai ser postado. Entra quem respondeu Sim em
+// "Adicionar ao Calendário?" e marcou pelo menos uma rede ou grupo. Data sem rede, etiqueta Comunicação Externa ou
+// Envio Interno sozinho não bastam: o cartão fica só no Quadro.
+export const entraNoCalendario = (cartao) => redesDoCalendario(cartao.postagem).length > 0
 
 // A data é uma só para as opções marcadas: o nome diz o que ela representa.
 export function rotuloDaData({ redeSocial, interna, envio }) {

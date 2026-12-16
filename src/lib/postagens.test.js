@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  agruparPorDia, camposDaPostagem, diasDoCalendario, ehInterno, ehPostagem, entraNoCalendario, etiquetasDasRedes, formatoDoNome, FORMATOS, FORMATOS_INTERNOS, GRUPOS_INTERNOS, mudarPostagem, POSTAGEM_VAZIA, postagemDasOpcoes, postagemPadrao, postagensDoMes,
+  agruparPorDia, camposDaPostagem, diasDoCalendario, ehInterno, ehPostagem, entraNoCalendario, etiquetasDasRedes, formatoDoNome, FORMATOS, FORMATOS_INTERNOS, GRUPOS_INTERNOS, mudarPostagem, POSTAGEM_VAZIA, postagemDasOpcoes, postagensDoMes, redesDoCalendario,
   postagensDaSituacao, postagensIguais, postagensSemData, publicoDePostagem, publicoInterno, REDES, resumoDaPostagem, resumoDoMes, rotuloDaData, situacaoDaPostagem, SO_EXTERNAS, SO_INTERNAS, tiposDaPostagem,
 } from './postagens.js'
 
@@ -20,7 +20,6 @@ describe('grupos internos: WhatsApp e Lideranças', () => {
   })
 
   it('não contam como postagem sozinhos: o cartão interno só entra marcando a opção', () => {
-    expect(postagemPadrao(['Comunicação Interna'])).toBeNull()
     expect(ehPostagem({ etiquetas: ['Comunicação Interna'] })).toBe(false)
     expect(publicoDePostagem('Interno')).toBe(false)
   })
@@ -66,6 +65,34 @@ describe('grupos internos: WhatsApp e Lideranças', () => {
     const semData = (postagem) => cartao('x', { data: null, ...postagem })
     expect(postagensSemData([semData({ envio: true })])).toHaveLength(0)
     expect(postagensSemData([semData({ envio: true, redes: ['WhatsApp'] })])).toHaveLength(1)
+  })
+
+  it('o calendário fica só com quem tem rede ou grupo marcado (pedido de 16/12/2026)', () => {
+    const cartao = (id, postagem, etiquetas = ['Comunicação Externa']) => ({ id, etiquetas, entregue: false, coluna: 'comunicacao-externa', postagem })
+    // "Mudar horário de funcionamento no google": data de postagem, mas nenhuma rede.
+    const semRede = cartao('google', { data: '2026-12-16', redes: [], formato: '' })
+    // Cartão antigo, sem o campo: a etiqueta não basta mais.
+    const antigo = { id: 'antigo', etiquetas: ['Comunicação Externa'], entregue: false, coluna: 'comunicacao-externa' }
+    const doTrello = cartao('trello', { data: '2026-12-10', redes: [], formato: '', estimada: true, redeAConfirmar: true })
+    const tiktok = cartao('tiktok', { data: '2026-12-11', redes: ['TikTok'], formato: '' })
+    const instagram = cartao('instagram', { data: '2026-12-12', redes: ['Instagram'], formato: 'Reels' })
+    const whatsapp = cartao('whatsapp', { data: '2026-12-13', redes: ['WhatsApp'], formato: 'Card' }, ['Endomarketing'])
+    for (const c of [semRede, antigo, doTrello, tiktok]) expect(entraNoCalendario(c)).toBe(false)
+    expect(entraNoCalendario(instagram)).toBe(true)
+    expect(entraNoCalendario(whatsapp)).toBe(true)
+    expect(postagensDoMes([semRede, antigo, doTrello, tiktok, instagram, whatsapp], '2026-12', '').map((c) => c.id)).toEqual(['instagram', 'whatsapp'])
+    const semData = (redes) => cartao('x', { data: null, redes, formato: '' })
+    expect(postagensSemData([semData([]), semData(['TikTok'])])).toHaveLength(0)
+    expect(postagensSemData([semData(['LinkedIn'])])).toHaveLength(1)
+    // Responder Não tira as redes: "Programar stories coringa" sai do calendário e fica só no Quadro.
+    const coringa = postagemDasOpcoes({ data: '2026-12-15', redes: ['Instagram'], formato: 'Stories' }, { redeSocial: false, interna: false, envio: false })
+    expect(entraNoCalendario(cartao('coringa', coringa))).toBe(false)
+  })
+
+  it('as redes do calendário deixam de fora as que ele não acompanha', () => {
+    expect(redesDoCalendario({ redes: ['TikTok', 'Instagram', 'Lideranças'] })).toEqual(['Instagram', 'Lideranças'])
+    expect(redesDoCalendario(null)).toEqual([])
+    expect(redesDoCalendario({})).toEqual([])
   })
 
   it('tirar do calendário quem também é envio deixa só o envio', () => {
@@ -115,16 +142,16 @@ describe('grupos internos: WhatsApp e Lideranças', () => {
     expect(postagensIguais(postagemDasOpcoes(POSTAGEM_VAZIA, { redeSocial: true, interna: false }), POSTAGEM_VAZIA)).toBe(true)
   })
 
-  it('o calendário filtra externas e internas; sem rede conta como externa', () => {
+  it('o calendário filtra externas e internas; sem rede fica fora (desde 16/12/2026)', () => {
     const cartao = (id, redes) => ({ id, etiquetas: [], postagem: { data: '2026-11-10', redes, formato: '' } })
     const cartoes = [cartao('externa', ['Instagram']), cartao('interna', ['WhatsApp']), cartao('as-duas', ['Lideranças', 'LinkedIn']), cartao('sem-rede', [])]
     const ids = (filtro) => postagensDoMes(cartoes, '2026-11', filtro).map((c) => c.id)
-    expect(ids('')).toEqual(['externa', 'interna', 'as-duas', 'sem-rede'])
-    expect(ids(SO_EXTERNAS)).toEqual(['externa', 'as-duas', 'sem-rede'])
+    expect(ids('')).toEqual(['externa', 'interna', 'as-duas'])
+    expect(ids(SO_EXTERNAS)).toEqual(['externa', 'as-duas'])
     expect(ids(SO_INTERNAS)).toEqual(['interna', 'as-duas'])
     expect(ids('WhatsApp')).toEqual(['interna'])
     const semRedeInterna = { id: 'interna-sem-rede', etiquetas: ['Comunicação Interna'], postagem: { data: '2026-11-10', redes: [], formato: '' } }
-    expect(postagensDoMes([semRedeInterna], '2026-11', SO_INTERNAS)).toHaveLength(1)
+    expect(postagensDoMes([semRedeInterna], '2026-11', SO_INTERNAS)).toHaveLength(0)
     expect(postagensDoMes([semRedeInterna], '2026-11', SO_EXTERNAS)).toHaveLength(0)
   })
 })
@@ -137,10 +164,7 @@ describe('o que é postagem', () => {
     expect(ehPostagem({ etiquetas: [], postagem: POSTAGEM_VAZIA })).toBe(true)
   })
 
-  it('o padrão do cartão novo vem da etiqueta e o da demanda vem do público', () => {
-    expect(postagemPadrao(['Comunicação Externa'])).toEqual(POSTAGEM_VAZIA)
-    expect(postagemPadrao(['CAE'])).toBeNull()
-    expect(postagemPadrao()).toBeNull()
+  it('o Sim de "Adicionar ao Calendário?" na demanda vem do público', () => {
     expect(publicoDePostagem('Externo')).toBe(true)
     expect(publicoDePostagem('Interno e Externo')).toBe(true)
     expect(publicoDePostagem('Interno')).toBe(false)
@@ -275,10 +299,12 @@ describe('calendário', () => {
       { id: '4', postagem: null, etiquetas: ['Comunicação Externa'] },
       { id: '5', etiquetas: ['Comunicação Externa'] },
       { id: '6', postagem: { data: null, redes: [] }, entregue: true },
-      { id: '7', postagem: { data: null, redes: [] }, coluna: 'ideias' },
+      { id: '7', postagem: { data: null, redes: ['Instagram'] }, coluna: 'ideias' },
+      { id: '8', postagem: { data: null, redes: ['Instagram'] }, entregue: true },
+      { id: '9', postagem: { data: null, redes: ['YouTube'] } },
     ]
     expect(postagensDoMes(cartoes, '2026-11').map((c) => c.id)).toEqual(['1', '2'])
     expect(postagensDoMes(cartoes, '2026-11', 'LinkedIn').map((c) => c.id)).toEqual(['2'])
-    expect(postagensSemData(cartoes).map((c) => c.id)).toEqual(['5'])
+    expect(postagensSemData(cartoes).map((c) => c.id)).toEqual(['9'])
   })
 })

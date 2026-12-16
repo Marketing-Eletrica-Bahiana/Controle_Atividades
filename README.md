@@ -43,6 +43,22 @@ Desde 26/11/2026 o projeto é editado em mais de um computador. Para nada se per
 As mais recentes primeiro. Cada entrada diz o que mudou em palavras simples, os arquivos principais e o envio
 (commit) correspondente. Os detalhes de cada regra estão no [CLAUDE.md](CLAUDE.md).
 
+### 16/12/2026 · Calendário só com o que vai ser postado
+- O Calendário mostra só cartões com pelo menos uma rede (Instagram, LinkedIn, LinkedIn do CAE, YouTube, YouTube Shorts)
+  ou grupo interno (WhatsApp, Lideranças, Grupos do CAE) marcado. Cartão com data e sem rede fica só no Quadro.
+- No lugar das caixas "É postagem em rede social" e "É postagem interna", o cartão, o Meu Cronômetro e o lançamento manual
+  perguntam "Adicionar ao Calendário?", Sim ou Não. Com Sim aparecem data, formato e redes, e é preciso marcar uma rede
+  para salvar ou iniciar. Com Não, as redes e a data saem e o cartão fica só no Quadro. "Envio Interno" continua igual.
+- A etiqueta Comunicação Externa (e a coluna com esse nome) não marca mais a postagem sozinha: cartão novo nasce fora do
+  calendário. No cronômetro, o público Externo continua já respondendo Sim, como antes.
+- "Nova postagem", no próprio Calendário, também pede uma rede.
+- Arquivos: `src/lib/postagens.js` (e o teste), `src/componentes/CamposDaPostagem.jsx`, `src/telas/quadro/JanelaCartao.jsx`,
+  `src/telas/cronometro/CamposDaDemanda.jsx`, `FormDemanda.jsx`, `JanelasDoCronometro.jsx`,
+  `src/telas/postagens/JanelaNovaPostagem.jsx`, `src/dados/cartoes.js`.
+- Pendente: abrir "Programar stories coringa" e responder Não (ela tem Instagram, então continua no Calendário até isso).
+  Cartões antigos com data e sem rede, como "Mudar horário de funcionamento no google", já saem sozinhos. Sem mudança no
+  Firebase.
+
 ### 26/11/2026 · Cronômetro nos detalhes da demanda
 - Na janela de detalhes (telas Demandas e Semana), quem é responsável pela demanda tem o botão "Retomar cronômetro"
   (pausada), "Reabrir e retomar" (concluída, com confirmação) ou "Pausar cronômetro" (rodando). Com outra demanda

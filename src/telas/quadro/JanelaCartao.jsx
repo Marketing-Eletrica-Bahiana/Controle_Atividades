@@ -12,7 +12,7 @@ import { comentar, excluirCartao, salvarCartao } from '../../dados/cartoes.js'
 import { useDemandasDoCartao } from '../../dados/demandas.js'
 import { formatarData } from '../../lib/datas.js'
 import { veTodasAsAreas } from '../../lib/papeis.js'
-import { ehInterno, POSTAGEM_VAZIA, postagemDasOpcoes, postagemPadrao, tiposDaPostagem } from '../../lib/postagens.js'
+import { ehGrupoInterno, ehInterno, entraNoCalendario, ERRO_SEM_REDE, POSTAGEM_VAZIA, postagemDasOpcoes, redesDoCalendario, tiposDaPostagem } from '../../lib/postagens.js'
 import { COLUNA_ENTREGUES, ETIQUETAS } from '../../lib/quadro.js'
 import { formatarTempo } from '../../lib/tempo.js'
 
@@ -50,35 +50,35 @@ function Conteudo({
     responsaveis: cartao.responsaveis ?? [],
     prazo: cartao.prazo ?? null,
   })
-  const [redeSocial, setRedeSocial] = useState(() => tiposDaPostagem(cartao).redeSocial)
-  const [interna, setInterna] = useState(() => tiposDaPostagem(cartao).interna)
+  // "Adicionar ao Calendário?" começa mostrando se o cartão está no calendário hoje.
+  const [calendario, setCalendario] = useState(() => entraNoCalendario(cartao))
   const [envio, setEnvio] = useState(() => tiposDaPostagem(cartao).envio)
   const [postagem, setPostagem] = useState({ ...POSTAGEM_VAZIA, ...cartao.postagem })
   const [erro, setErro] = useState('')
+  const [erroDasRedes, setErroDasRedes] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const mudar = (campo, valor) => setDados((atual) => ({ ...atual, [campo]: valor }))
   const alternar = (campo, valor) =>
     setDados((atual) => ({ ...atual, [campo]: atual[campo].includes(valor) ? atual[campo].filter((v) => v !== valor) : [...atual[campo], valor] }))
 
-  // Marcar Comunicação Externa já abre os campos da postagem; a pessoa desmarca se não for postagem.
-  function alternarEtiqueta(etiqueta) {
-    if (!dados.etiquetas.includes(etiqueta) && postagemPadrao([etiqueta])) setRedeSocial(true)
-    alternar('etiquetas', etiqueta)
-  }
+  // Os grupos internos e o Envio Interno aparecem no cartão interno ou quando já estão marcados.
+  const mostrarInterna = ehInterno(dados.etiquetas) || (cartao.postagem?.redes ?? []).some(ehGrupoInterno) || envio
+  const opcoes = { redeSocial: calendario, interna: calendario && mostrarInterna, envio }
 
   const pessoasDaLista = membros.filter((m) => m.ativo !== false || dados.responsaveis.includes(m.id))
 
   async function salvar(evento) {
     evento.preventDefault()
-    if (!dados.titulo.trim()) {
-      setErro('Informe o título do cartão.')
-      return
-    }
-    setErro('')
+    const novaPostagem = postagemDasOpcoes(postagem, opcoes)
+    const semTitulo = !dados.titulo.trim()
+    const semRede = calendario && redesDoCalendario(novaPostagem).length === 0
+    setErro(semTitulo ? 'Informe o título do cartão.' : '')
+    setErroDasRedes(semRede ? ERRO_SEM_REDE : '')
+    if (semTitulo || semRede) return
     setOcupado(true)
     let mudou = false
     const deuCerto = await executar(async () => {
-      const novos = { ...dados, titulo: dados.titulo.trim(), caminho: dados.caminho.trim(), postagem: postagemDasOpcoes(postagem, { redeSocial, interna, envio }) }
+      const novos = { ...dados, titulo: dados.titulo.trim(), caminho: dados.caminho.trim(), postagem: novaPostagem }
       mudou = await salvarCartao(cartao, novos, membro.email, nomeDaColuna, mostrarValor)
     })
     setOcupado(false)
@@ -126,7 +126,7 @@ function Conteudo({
             <div className="janela-cartao__opcoes">
               {ETIQUETAS.map((etiqueta) => (
                 <label key={etiqueta} className="opcao">
-                  <input type="checkbox" checked={dados.etiquetas.includes(etiqueta)} onChange={() => alternarEtiqueta(etiqueta)} />
+                  <input type="checkbox" checked={dados.etiquetas.includes(etiqueta)} onChange={() => alternar('etiquetas', etiqueta)} />
                   {etiqueta}
                 </label>
               ))}
@@ -143,16 +143,10 @@ function Conteudo({
               ))}
             </div>
           </fieldset>
-          <OpcoesDaPostagem
-            redeSocial={redeSocial}
-            interna={interna}
-            envio={envio}
-            mostrarInterna={ehInterno(dados.etiquetas) || interna || envio}
-            aoMudarRedeSocial={setRedeSocial}
-            aoMudarInterna={setInterna}
-            aoMudarEnvio={setEnvio}
-          />
-          {(redeSocial || interna || envio) && <CamposDaPostagem valor={postagem} aoMudar={setPostagem} redeSocial={redeSocial} interna={interna} envio={envio} />}
+          <OpcoesDaPostagem calendario={calendario} envio={envio} mostrarEnvio={mostrarInterna} aoMudarCalendario={setCalendario} aoMudarEnvio={setEnvio} />
+          {(calendario || envio) && (
+            <CamposDaPostagem valor={postagem} aoMudar={setPostagem} {...opcoes} erroDasRedes={calendario ? erroDasRedes : ''} />
+          )}
           <label className="campo">
             <span className="campo__rotulo">Descrição</span>
             <textarea rows={5} value={dados.descricao} onChange={(e) => mudar('descricao', e.target.value)} />

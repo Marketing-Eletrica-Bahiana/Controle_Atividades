@@ -55,8 +55,8 @@ próprio cronômetro, que só ela vê. Gestores e diretoria só leem.
    importar de volta.
 
 8. (Feita) Tela Quadro (`#/quadro`): quadro no estilo Trello ligado ao cronômetro (ver "Quadro de demandas").
-9. (Feita) Tela Calendário (`#/calendario`, chamada Postagens até 11/11/2026): calendário de postagens externas,
-   em que a demanda de postagem entra sozinha, na data da postagem (ver "Calendário de postagens").
+9. (Feita) Tela Calendário (`#/calendario`, chamada Postagens até 11/11/2026): calendário de postagens, em que entra o
+   cartão com Sim em "Adicionar ao Calendário?" e pelo menos uma rede, na data da postagem (ver "Calendário de postagens").
 10. (Feita) Importação do Trello por arquivo JSON, em Administração, aba Trello (ver "Importação do Trello").
 
 Em 04/11/2026 a pessoa aprovou as fases 8 e 9 uma a uma e autorizou publicar a fase 10, a última planejada.
@@ -462,16 +462,28 @@ Código em `src/lib/postagens.js` (regras puras), `src/telas/postagens/` e `src/
   grande demais): as semanas dividem o espaço por igual, seja qual for o número de postagens, e o dia lotado rola por
   dentro. No celular, a agenda continua com a altura natural.
 
+- O que entra no Calendário (pedido da pessoa em 16/12/2026, para ele ficar só com o que vai ser postado): cartão com pelo
+  menos uma rede de `REDES` ou um grupo de `GRUPOS_INTERNOS` em `postagem.redes` (`entraNoCalendario`, `redesDoCalendario`).
+  Antes, a etiqueta Comunicação Externa (ou a coluna com esse nome) já marcava "É postagem em rede social" e qualquer data
+  levava o cartão para o calendário, mesmo sem rede: "Mudar horário de funcionamento no google" aparecia lá. Agora o cartão,
+  o Meu Cronômetro e o lançamento manual perguntam "Adicionar ao Calendário?" (Sim/Não, `OpcoesDaPostagem`). Com Sim,
+  aparecem data, formato, as redes e, no cartão interno, os grupos internos; sem nenhuma rede marcada, não salva nem inicia
+  (`ERRO_SEM_REDE`). Responder Não tira as redes e a data (fica o Envio Interno, se marcado): é o caso de "Programar stories coringa",
+  que tem Instagram mas é tarefa do Quadro. No cartão, a resposta começa mostrando se ele está no calendário hoje; cartão novo
+  nasce com `postagem: null`. No cronômetro, o público Externo ou Interno e Externo continua já respondendo Sim. Data sem rede,
+  rede que o calendário não acompanha (TikTok), cartão antigo só com a etiqueta e os do Trello com `redeAConfirmar` ficam fora
+  do calendário e da lista Sem data, até alguém marcar a rede. "Nova postagem", no próprio calendário, também exige rede.
 - A postagem é um campo do cartão, não uma coleção à parte: o calendário e o Quadro leem o mesmo dado.
 - Postagens externas em Instagram, LinkedIn, LinkedIn do CAE, YouTube e YouTube Shorts. A data de postagem é
   diferente do prazo do cartão: no Trello, 46 de 51 cartões comparados tinham datas diferentes.
-- Comunicação interna: WhatsApp, Lideranças e Grupos do CAE (`GRUPOS_INTERNOS`), gravados em `postagem.redes`. São caixas separadas,
-  "É postagem em rede social" (abre `REDES`), "É postagem interna" (abre os grupos) e "Envio Interno" (só data e formato, para o que é
-  enviado e não postado), com a mesma data e o mesmo formato. Por pedido da pessoa, o Envio Interno fica só no cartão: sozinho, não entra
+- Comunicação interna: WhatsApp, Lideranças e Grupos do CAE (`GRUPOS_INTERNOS`), gravados em `postagem.redes`. Até 16/12/2026 eram
+  caixas separadas, "É postagem em rede social" e "É postagem interna"; hoje o Sim de "Adicionar ao Calendário?" abre as redes e os
+  grupos juntos. "Envio Interno" continua uma caixa (só data e formato, para o que é enviado e não postado), com a mesma data e o
+  mesmo formato. Por pedido da pessoa, o Envio Interno fica só no cartão: sozinho, não entra
   no calendário nem na lista Sem data (`entraNoCalendario`). Só com o Envio Interno marcado, a data se chama "Data do Envio"
   (`rotuloDaData`). Desmarcar uma tira as redes dela (`postagemDasOpcoes`), e sem rede informada a etiqueta diz qual é (`tiposDaPostagem`). A interna e o envio aparecem
   com Comunicação Interna ou Endomarketing no cartão, com público Interno, Interno e Externo ou Endomarketing no cronômetro, ou
-  se já estiverem marcados. Marcar a etiqueta não liga a postagem sozinha, porque nem todo cartão interno vai para um grupo. Com a
+  se já estiverem marcados. Marcar uma etiqueta não liga a postagem sozinha (desde 16/12/2026, nem a Comunicação Externa). Com a
   opção marcada ou com o envio, o Formato ganha Foto de Perfil, Assinatura de e-Mail e Apresentação (`FORMATOS_INTERNOS`). A postagem interna entra no calendário junto com as externas, e o filtro Rede tem Só externas e Só internas. O leitor do Trello
   só procura `REDES`.
 - A grade do calendário e o campo de data vão de domingo a sábado, por pedido da pessoa. A tela Semana continua
@@ -480,12 +492,12 @@ Código em `src/lib/postagens.js` (regras puras), `src/telas/postagens/` e `src/
   paleta, por pedido da pessoa. O LinkedIn do CAE e os Grupos do CAE usam o ícone do CAE. Os ícones também aparecem no cartão do Quadro.
 - Cada pessoa tem uma cor de bolinha, dentro da paleta (`corDaPessoa` em `src/lib/quadro.js`), no Quadro e no
   calendário.
-- A postagem entra sozinha no calendário por quatro caminhos: botão Nova postagem ou "+" no dia; cartão
-  (qualquer cartão com "É postagem em rede social" ou "É postagem interna"); Meu Cronômetro; lançamento manual. Nos dois
-  últimos, a postagem mora no cartão: as opções só aparecem com "Criar cartão no Quadro" marcado e, no público Externo ou
-  Interno e Externo, a de rede social já vem marcada junto com o cartão.
-- Sem data, a postagem em andamento fica na lista "Sem data", abaixo do calendário. Cartão gravado antes
-  desta fase, sem o campo, conta como postagem se tiver a etiqueta Comunicação Externa.
+- A postagem entra no calendário por quatro caminhos: botão Nova postagem ou "+" no dia; cartão (Sim em "Adicionar ao
+  Calendário?" e uma rede); Meu Cronômetro; lançamento manual. Nos dois últimos, a postagem mora no cartão: a pergunta só
+  aparece com "Criar cartão no Quadro" marcado e, no público Externo ou Interno e Externo, já vem com Sim.
+- Sem data, a postagem em andamento (com rede) fica na lista "Sem data", abaixo do calendário. Cartão gravado antes
+  desta fase, sem o campo, conta como postagem se tiver a etiqueta Comunicação Externa (`ehPostagem`, usado no histórico),
+  mas não entra no calendário: não tem rede.
 - Cada item do calendário e da lista Sem data tem um X, à vista ao passar o mouse e sempre no celular, para tirar do calendário:
   pede confirmação, grava `postagem: null` (data e redes são apagadas; se também for Envio Interno, continua como envio) e fica no histórico. O cartão continua no Quadro e o tempo nas
   demandas. Reimportar o Trello não traz de volta, salvo se o admin marcar a troca na prévia. Gestão e diretoria não veem o botão.

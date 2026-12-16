@@ -6,7 +6,7 @@ import { useListas } from '../../dados/listas.js'
 import { usePalavras, useTipos } from '../../dados/tipos.js'
 import { classificar, prepararHistorico, textoDaOrigem } from '../../lib/classificacao.js'
 import { hojeISO, mesDe } from '../../lib/datas.js'
-import { formatoDoNome, POSTAGEM_VAZIA, postagemDasOpcoes, publicoDePostagem, publicoInterno } from '../../lib/postagens.js'
+import { ERRO_SEM_REDE, formatoDoNome, POSTAGEM_VAZIA, postagemDasOpcoes, publicoDePostagem, publicoInterno, redesDoCalendario } from '../../lib/postagens.js'
 import { vaiParaOQuadro } from '../../lib/quadro.js'
 import { regraAutomatica } from '../../lib/regras.js'
 import { formatarTempo, horasParaSegundos } from '../../lib/tempo.js'
@@ -27,7 +27,6 @@ export function useCamposDaDemanda(area, pessoa, inicial = {}) {
   // Sem escolha da pessoa, o público dá o padrão de "Criar cartão no Quadro".
   const [noQuadroEscolhido, setNoQuadro] = useState(null)
   const [ehPostEscolhido, setEhPost] = useState(null)
-  const [ehInternaEscolhida, setEhInterna] = useState(false)
   const [ehEnvioEscolhido, setEhEnvio] = useState(false)
   const [dadosDaPostagem, setPostagem] = useState(POSTAGEM_VAZIA)
 
@@ -44,11 +43,14 @@ export function useCamposDaDemanda(area, pessoa, inicial = {}) {
   const usoIA = valor('usoIA')
   const usoTemplate = valor('usoTemplate')
   const noQuadro = noQuadroEscolhido ?? vaiParaOQuadro(publico)
-  // A postagem mora no cartão: sem cartão não há postagem. Com o público Externo, marcar o cartão já marca a postagem.
+  // A postagem mora no cartão: sem cartão não há postagem. "ehPost" é o Sim de "Adicionar ao Calendário?": com o público
+  // Externo, marcar o cartão já responde Sim. Os grupos internos aparecem junto com as redes no público interno.
   const ehPost = noQuadro && (ehPostEscolhido ?? publicoDePostagem(publico))
-  const ehInterna = noQuadro && ehInternaEscolhida
+  const mostrarInterna = publicoInterno(publico) || ehEnvioEscolhido
+  const ehInterna = ehPost && mostrarInterna
   const ehEnvio = noQuadro && ehEnvioEscolhido
   const postagem = { ...dadosDaPostagem, formato: dadosDaPostagem.formato || formatoDoNome(dados.nome) }
+  const postagemParaGravar = postagemDasOpcoes(postagem, { redeSocial: ehPost, interna: ehInterna, envio: ehEnvio })
 
   return {
     noQuadro,
@@ -56,7 +58,8 @@ export function useCamposDaDemanda(area, pessoa, inicial = {}) {
     ehPost,
     setEhPost,
     ehInterna,
-    setEhInterna,
+    mostrarInterna,
+    semRede: ehPost && redesDoCalendario(postagemParaGravar).length === 0,
     ehEnvio,
     setEhEnvio,
     postagem,
@@ -88,7 +91,6 @@ export function useCamposDaDemanda(area, pessoa, inicial = {}) {
       setManual({})
       setNoQuadro(null)
       setEhPost(null)
-      setEhInterna(false)
       setEhEnvio(false)
       setPostagem(POSTAGEM_VAZIA)
     },
@@ -103,7 +105,7 @@ export function useCamposDaDemanda(area, pessoa, inicial = {}) {
       usoTemplate,
       dataSolicitacao,
       noQuadro,
-      postagem: postagemDasOpcoes(postagem, { redeSocial: ehPost, interna: ehInterna, envio: ehEnvio }),
+      postagem: postagemParaGravar,
     }),
   }
 }
@@ -158,24 +160,26 @@ export function CampoNoQuadro({ campos }) {
   )
 }
 
-export function CampoDaPostagem({ campos }) {
+// Sim em "Adicionar ao Calendário?" sem nenhuma rede marcada: a demanda não começa (a postagem não entraria no calendário).
+export const errosDaPostagem = (campos) => (campos.semRede ? { redes: ERRO_SEM_REDE } : {})
+
+export function CampoDaPostagem({ campos, erro }) {
   if (!campos.noQuadro) return null
   const { ehPost, ehInterna, ehEnvio } = campos
   return (
     <>
-      <OpcoesDaPostagem
-        redeSocial={ehPost}
-        interna={ehInterna}
-        envio={ehEnvio}
-        mostrarInterna={publicoInterno(campos.publico) || ehInterna || ehEnvio}
-        aoMudarRedeSocial={campos.setEhPost}
-        aoMudarInterna={campos.setEhInterna}
-        aoMudarEnvio={campos.setEhEnvio}
-      />
-      {(ehPost || ehInterna || ehEnvio) && (
+      <OpcoesDaPostagem calendario={ehPost} envio={ehEnvio} mostrarEnvio={campos.mostrarInterna} aoMudarCalendario={campos.setEhPost} aoMudarEnvio={campos.setEhEnvio} />
+      {(ehPost || ehEnvio) && (
         <>
-          <CamposDaPostagem valor={campos.postagem} aoMudar={campos.setPostagem} redeSocial={ehPost} interna={ehInterna} envio={ehEnvio} />
-          {(ehPost || ehInterna) && <p className="campo__ajuda">Com a data, a postagem já entra no calendário. Sem data, ela fica na lista Sem data, na tela Calendário.</p>}
+          <CamposDaPostagem
+            valor={campos.postagem}
+            aoMudar={campos.setPostagem}
+            redeSocial={ehPost}
+            interna={ehInterna}
+            envio={ehEnvio}
+            erroDasRedes={ehPost ? erro : ''}
+          />
+          {ehPost && <p className="campo__ajuda">Com a data, a postagem já entra no calendário. Sem data, ela fica na lista Sem data, na tela Calendário.</p>}
         </>
       )}
     </>

@@ -7,7 +7,7 @@ import { formatarData, hojeISO } from '../../lib/datas.js'
 import { agoraNoServidor } from '../../lib/relogio.js'
 import { formatarTempo, lerTempoDigitado } from '../../lib/tempo.js'
 import { normalizar } from '../../lib/texto.js'
-import { CampoDaPostagem, CamposDaClassificacao, CampoNoQuadro, CampoTipo, errosDaClassificacao, useCamposDaDemanda } from './CamposDaDemanda.jsx'
+import { CampoDaPostagem, CamposDaClassificacao, CampoNoQuadro, CampoTipo, errosDaClassificacao, errosDaPostagem, useCamposDaDemanda } from './CamposDaDemanda.jsx'
 
 export const BotoesDaJanela = ({ aoFechar, ocupado, rotulo }) => (
   <div className="janela-modal__acoes">
@@ -158,7 +158,7 @@ function FormTempoManual({ area, nomeDaArea, pessoa, demandas, abertas, aoCriar,
   const escolhida = demandas.find((d) => d.id === demandaId)
 
   function validar() {
-    const achados = nova ? { ...errosDoTempoManual(data, segundos), ...errosDaClassificacao(campos) } : errosDaExistente(modoDaExistente, data, segundos)
+    const achados = nova ? { ...errosDoTempoManual(data, segundos), ...errosDaClassificacao(campos), ...errosDaPostagem(campos) } : errosDaExistente(modoDaExistente, data, segundos)
     if (nova) {
       if (!campos.nome.trim()) achados.nome = 'Informe o nome da demanda.'
       if (!campos.tipo) achados.tipo = 'Escolha o tipo.'
@@ -265,7 +265,7 @@ function FormTempoManual({ area, nomeDaArea, pessoa, demandas, abertas, aoCriar,
             Essa demanda já foi concluída
           </label>
           <CampoNoQuadro campos={campos} />
-          <CampoDaPostagem campos={campos} />
+          <CampoDaPostagem campos={campos} erro={erros.redes} />
           <p className="texto-suave texto-pequeno">
             {nomeDaArea && `Área ${nomeDaArea}. `}
             {texto}

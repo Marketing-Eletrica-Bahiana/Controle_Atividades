@@ -5,7 +5,7 @@ import { arrayUnion, collection, doc, getDoc, getDocs, query, serverTimestamp, s
 import { db } from '../firebase.js'
 import { useConsulta, useConsultas } from '../hooks/useConsulta.js'
 import { formatarData, hojeISO } from '../lib/datas.js'
-import { camposDaPostagem, ehPostagem, mudarPostagem, POSTAGEM_VAZIA, postagemDasOpcoes, postagemPadrao, postagensIguais, resumoDaPostagem, rotuloDaData, tiposDaPostagem } from '../lib/postagens.js'
+import { camposDaPostagem, ehPostagem, mudarPostagem, POSTAGEM_VAZIA, postagemDasOpcoes, postagensIguais, resumoDaPostagem, rotuloDaData, tiposDaPostagem } from '../lib/postagens.js'
 import { camposDeEntrega, colunaDaEtiqueta, COLUNA_ENTREGUES, COLUNAS_PADRAO, etiquetaDoPublico, vinculosSemDemanda } from '../lib/quadro.js'
 import { excluirDemanda, refDemanda, registro } from './demandas.js'
 import { apagarImagensNoLote } from './imagens.js'
@@ -47,7 +47,7 @@ export async function contarCartoesNaColuna(coluna) {
 // ---------- Criação ----------
 
 function novoCartao(
-  { titulo, coluna, etiquetas = [], responsaveis = [], prazo = null, descricao = '', caminho = '', vinculos = [], entregueEm = null, postagem = postagemPadrao(etiquetas) },
+  { titulo, coluna, etiquetas = [], responsaveis = [], prazo = null, descricao = '', caminho = '', vinculos = [], entregueEm = null, postagem = null },
   pessoa,
 ) {
   return {

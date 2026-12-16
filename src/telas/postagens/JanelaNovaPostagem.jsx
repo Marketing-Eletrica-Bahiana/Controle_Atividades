@@ -5,7 +5,7 @@ import CamposDaPostagem from '../../componentes/CamposDaPostagem.jsx'
 import Janela from '../../componentes/Janela.jsx'
 import { criarCartao } from '../../dados/cartoes.js'
 import { formatarData } from '../../lib/datas.js'
-import { etiquetasDasRedes, formatoDoNome, POSTAGEM_VAZIA } from '../../lib/postagens.js'
+import { ERRO_SEM_REDE, etiquetasDasRedes, formatoDoNome, POSTAGEM_VAZIA, redesDoCalendario } from '../../lib/postagens.js'
 import { colunaDaEtiqueta } from '../../lib/quadro.js'
 
 // Postagem criada direto no calendário: vira um cartão no Quadro, com a etiqueta que as redes escolhidas pedem.
@@ -22,6 +22,7 @@ function Formulario({ dataInicial, colunas, pessoa, aoFechar }) {
   const [titulo, setTitulo] = useState('')
   const [postagem, setPostagem] = useState({ ...POSTAGEM_VAZIA, data: dataInicial })
   const [erro, setErro] = useState('')
+  const [erroDasRedes, setErroDasRedes] = useState('')
   const [ocupado, setOcupado] = useState(false)
   // O formato vem do título até a pessoa escolher outro.
   const comFormato = { ...postagem, formato: postagem.formato || formatoDoNome(titulo) }
@@ -29,11 +30,10 @@ function Formulario({ dataInicial, colunas, pessoa, aoFechar }) {
 
   async function enviar(evento) {
     evento.preventDefault()
-    if (!titulo.trim()) {
-      setErro('Informe o título da postagem.')
-      return
-    }
-    setErro('')
+    const semRede = redesDoCalendario(comFormato).length === 0
+    setErro(titulo.trim() ? '' : 'Informe o título da postagem.')
+    setErroDasRedes(semRede ? ERRO_SEM_REDE : '')
+    if (!titulo.trim() || semRede) return
     setOcupado(true)
     const deuCerto = await executar(
       () =>
@@ -54,7 +54,7 @@ function Formulario({ dataInicial, colunas, pessoa, aoFechar }) {
         <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Reels Dia do Cliente" autoComplete="off" aria-invalid={Boolean(erro)} />
         <ErroCampo texto={erro} />
       </label>
-      <CamposDaPostagem valor={comFormato} aoMudar={setPostagem} />
+      <CamposDaPostagem valor={comFormato} aoMudar={setPostagem} erroDasRedes={erroDasRedes} />
       <p className="texto-suave texto-pequeno">Ela também entra no Quadro, em {etiquetas[0]}, para ligar o cronômetro e acompanhar a produção.</p>
       <div className="janela-modal__acoes">
         <button type="button" className="botao botao--secundario" onClick={aoFechar}>
