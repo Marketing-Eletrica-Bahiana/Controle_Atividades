@@ -427,7 +427,7 @@ Código em `src/lib/quadro.js` (regras puras), `src/dados/cartoes.js` e `src/tel
   andamento: apagá-la deixaria o cronômetro preso.
 - Arquivos de trabalho seguem na pasta da rede, com o endereço no campo Caminho do cartão. O navegador não deixa um site
   abrir pastas do computador: o botão Copiar leva o caminho para colar no Explorador de Arquivos, e quem só lê também
-  pode copiar. Imagens entram no cartão e na demanda desde 25/11/2026 (ver "Imagens").
+  pode copiar. O campo (`src/componentes/CampoCaminho.jsx`) aparece também na janela Editar demanda, desde 17/12/2026. Imagens entram no cartão e na demanda desde 25/11/2026 (ver "Imagens").
 
 ## Imagens (pedido da pessoa em 25/11/2026)
 
@@ -475,10 +475,13 @@ Código em `src/lib/postagens.js` (regras puras), `src/telas/postagens/` e `src/
   do calendário e da lista Sem data, até alguém marcar a rede. "Nova postagem", no próprio calendário, também exige rede.
 - Pela janela Editar demanda (pedido da pessoa em 17/12/2026, que tentou pôr "Card - Agradecimento da Festa" no
   calendário por ali e não tinha como): a parte "Quadro e Calendário" (`src/componentes/QuadroDaDemanda.jsx`) mostra o
-  cartão ligado à demanda (`useCartao`) e a mesma pergunta "Adicionar ao Calendário?", gravada no cartão (`salvarPostagem`,
-  com histórico) depois da demanda. Se a pessoa não mexer nessa parte, o cartão não é regravado. Demanda sem cartão (ou com
-  o cartão apagado) ganha "Criar cartão no Quadro": `criarCartaoDaDemanda` com o responsável da demanda nos vínculos e quem
-  editou no histórico (`quem`); a concluída nasce em Entregues, com a Data de Entrega.
+  cartão ligado à demanda (`useCartao`), a mesma pergunta "Adicionar ao Calendário?" e o Caminho (`CampoCaminho`), gravados
+  no cartão (`salvarCartaoPelaDemanda`, com histórico) depois da demanda. Só vai o que a pessoa mexeu: sem mexer, o cartão não
+  é regravado, e mexer só no Caminho não regrava a postagem. A pergunta e o Caminho aparecem sempre, também na demanda sem
+  cartão (ou com o cartão apagado): escondidos atrás de "Criar cartão no Quadro", a pessoa não achou (mesmo dia, "Video CAE
+  Treinamento STECK"). Sem cartão, Sim, Envio Interno ou Caminho preenchido marcam "Criar cartão no Quadro" sozinho, sem
+  deixar desmarcar; a caixa também cria um cartão vazio. `criarCartaoDaDemanda` grava o responsável da demanda nos vínculos,
+  quem editou no histórico (`quem`) e o caminho; a concluída nasce em Entregues, com a Data de Entrega.
 - A postagem é um campo do cartão, não uma coleção à parte: o calendário e o Quadro leem o mesmo dado.
 - Postagens externas em Instagram, LinkedIn, LinkedIn do CAE, YouTube e YouTube Shorts. A data de postagem é
   diferente do prazo do cartão: no Trello, 46 de 51 cartões comparados tinham datas diferentes.

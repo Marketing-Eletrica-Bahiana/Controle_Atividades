@@ -3413,3 +3413,14 @@ button.abas__item.ativo {
   padding-top: 16px;
   border-top: 1px solid var(--medio-20);
 }
+
+.quadro-da-demanda__criar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Marcada sozinha quando o Calendário ou o Caminho pedem o cartão: continua legível, só não se desmarca. */
+.quadro-da-demanda__criar .opcao:has(input:disabled) {
+  cursor: default;
+}

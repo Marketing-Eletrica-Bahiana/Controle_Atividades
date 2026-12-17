@@ -43,6 +43,18 @@ Desde 26/11/2026 o projeto é editado em mais de um computador. Para nada se per
 As mais recentes primeiro. Cada entrada diz o que mudou em palavras simples, os arquivos principais e o envio
 (commit) correspondente. Os detalhes de cada regra estão no [CLAUDE.md](CLAUDE.md).
 
+### 17/12/2026 · Calendário e Caminho à vista na janela Editar demanda
+- Na demanda "Video CAE Treinamento STECK" a pessoa não achou como pôr no Calendário: a pergunta só aparecia depois de
+  marcar "Criar cartão no Quadro". Agora "Adicionar ao Calendário?" aparece sempre na parte "Quadro e Calendário".
+- Novo campo Caminho (a pasta do conteúdo, com o botão Copiar), o mesmo da janela do cartão, gravado no cartão com
+  histórico.
+- Demanda sem cartão: responder Sim, marcar Envio Interno ou colar o Caminho marca "Criar cartão no Quadro" sozinho e o
+  cartão nasce ao salvar, já com o caminho. Mexer só no Caminho não muda a postagem do cartão, e vice-versa.
+- Arquivos: `src/componentes/QuadroDaDemanda.jsx`, `src/componentes/CampoCaminho.jsx` (novo, saiu de
+  `src/telas/quadro/JanelaCartao.jsx`), `src/componentes/JanelaEditarDemanda.jsx`, `src/dados/cartoes.js`
+  (`salvarCartaoPelaDemanda` no lugar de `salvarPostagem`; `criarCartaoDaDemanda` aceita `caminho`), `src/styles.css`.
+- Pendente: nada. Sem mudança no Firebase.
+
 ### 17/12/2026 · Calendário pela janela Editar demanda
 - A janela Editar demanda (Demandas, Semana e Meu Cronômetro) ganhou a parte "Quadro e Calendário", no fim.
 - Demanda com cartão no Quadro: mostra o cartão e a coluna, e a pergunta "Adicionar ao Calendário?" com data, formato e

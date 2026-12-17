@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
-import { ClockPlus, Copy, ExternalLink, Pause, Play, Send, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { ClockPlus, ExternalLink, Pause, Play, Send, Trash2 } from 'lucide-react'
 import { useAvisos } from '../../componentes/Avisos.jsx'
+import CampoCaminho from '../../componentes/CampoCaminho.jsx'
 import CampoData from '../../componentes/CampoData.jsx'
 import { ErroCampo } from '../../componentes/Campos.jsx'
 import Imagens from '../../componentes/Imagens.jsx'
@@ -215,51 +216,6 @@ function Conteudo({
           </ol>
         </details>
       )}
-    </div>
-  )
-}
-
-// Pasta do conteúdo no computador. O navegador não deixa um site abrir pastas: o botão copia para colar no Explorador de Arquivos.
-// Fica fora do bloco desativado para quem só lê também poder copiar.
-function CampoCaminho({ valor, aoMudar, somenteLeitura }) {
-  const { avisar } = useAvisos()
-  const campo = useRef(null)
-
-  // Alguns navegadores bloqueiam a área de transferência: aí o caminho fica selecionado e tenta do jeito antigo.
-  async function copiar() {
-    let copiou = false
-    try {
-      await navigator.clipboard.writeText(valor.trim())
-      copiou = true
-    } catch {
-      campo.current.select()
-      copiou = document.execCommand('copy')
-    }
-    if (copiou) avisar('Caminho copiado. Cole na barra de endereço do Explorador de Arquivos.')
-    else avisar('Não deu para copiar. O caminho está selecionado: use Ctrl+C.', 'erro')
-  }
-
-  return (
-    <div className="campo">
-      <label className="campo__rotulo" htmlFor="caminho-do-cartao">
-        Caminho
-      </label>
-      <div className="campo-caminho">
-        <input
-          id="caminho-do-cartao"
-          ref={campo}
-          value={valor}
-          onChange={(e) => aoMudar(e.target.value)}
-          readOnly={somenteLeitura}
-          placeholder={somenteLeitura ? '' : 'Cole aqui o caminho da pasta no computador'}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <button type="button" className="botao botao--secundario" onClick={copiar} disabled={!valor.trim()}>
-          <Copy aria-hidden="true" />
-          Copiar
-        </button>
-      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAcesso } from '../acesso/ProvedorAcesso.jsx'
-import { criarCartaoDaDemanda, salvarPostagem } from '../dados/cartoes.js'
+import { criarCartaoDaDemanda, salvarCartaoPelaDemanda } from '../dados/cartoes.js'
 import { editarDemanda } from '../dados/demandas.js'
 import { useListas } from '../dados/listas.js'
 import { useTipos } from '../dados/tipos.js'
@@ -89,12 +89,12 @@ function Formulario({ demanda, aoFechar }) {
         membro.email,
         tipos ?? [],
       )
-      // A postagem mora no cartão: grava nele depois da demanda, como o Meu Cronômetro faz.
-      if (quadro.temCartao && quadro.mexeu) mudouCartao = await salvarPostagem(quadro.cartao, quadro.novaPostagem, membro.email)
+      // A postagem e o caminho moram no cartão: gravam nele depois da demanda, como o Meu Cronômetro faz.
+      if (quadro.temCartao) mudouCartao = await salvarCartaoPelaDemanda(quadro.cartao, quadro.mudancas, membro.email)
       if (!quadro.temCartao && quadro.criar) {
         await criarCartaoDaDemanda(
           demanda.id,
-          { nome: dados.nome.trim(), publico: dados.publico, area: demanda.area, postagem: quadro.novaPostagem },
+          { nome: dados.nome.trim(), publico: dados.publico, area: demanda.area, postagem: quadro.novaPostagem, caminho: quadro.caminho.trim() },
           { email: demanda.responsavelEmail, nome: demanda.responsavelNome },
           quadro.colunas ?? [],
           { concluidaEm: demanda.status === 'concluida' ? dados.dataEntrega : null, quem: membro.email },

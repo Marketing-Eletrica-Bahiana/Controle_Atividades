@@ -92,6 +92,7 @@ export async function criarCartaoDaDemanda(demandaId, dados, pessoa, colunas, { 
         responsaveis: [pessoa.email],
         entregueEm: concluidaEm,
         postagem: dados.postagem ?? null,
+        caminho: dados.caminho ?? '',
         vinculos: [{ demandaId, area: dados.area, email: pessoa.email, nome: pessoa.nome }],
       },
       pessoa,
@@ -160,15 +161,22 @@ export async function salvarCartao(cartao, novos, quem, nomeDaColuna, mostrarVal
   return true
 }
 
-// Só a postagem, pela janela Editar demanda: o mesmo que o cartão grava, com o histórico.
-export async function salvarPostagem(cartao, postagem, quem) {
+// Pela janela Editar demanda: a postagem e o caminho, o mesmo que a janela do cartão grava, com o histórico.
+// Só vem o que a pessoa mexeu: campo ausente (undefined) fica como está no cartão.
+export async function salvarCartaoPelaDemanda(cartao, { postagem, caminho }, quem) {
+  const alteracoes = {}
+  const registros = []
+  if (caminho !== undefined && !iguais(caminho, cartao.caminho)) {
+    alteracoes.caminho = caminho
+    registros.push(registro(quem, 'edicao', 'Caminho', cartao.caminho ?? '', caminho))
+  }
   const antes = cartao.postagem ?? (ehPostagem(cartao) ? POSTAGEM_VAZIA : null)
-  if (postagensIguais(postagem, antes)) return false
-  await updateDoc(refCartao(cartao.id), {
-    ...camposDaPostagem(postagem),
-    historico: arrayUnion(registro(quem, 'edicao', 'Postagem', resumoDaPostagem(antes), resumoDaPostagem(postagem))),
-    atualizadoEm: serverTimestamp(),
-  })
+  if (postagem !== undefined && !postagensIguais(postagem, antes)) {
+    Object.assign(alteracoes, camposDaPostagem(postagem))
+    registros.push(registro(quem, 'edicao', 'Postagem', resumoDaPostagem(antes), resumoDaPostagem(postagem)))
+  }
+  if (!registros.length) return false
+  await updateDoc(refCartao(cartao.id), { ...alteracoes, historico: arrayUnion(...registros), atualizadoEm: serverTimestamp() })
   return true
 }
 
