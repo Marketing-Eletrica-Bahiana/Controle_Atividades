@@ -43,6 +43,17 @@ Desde 26/11/2026 o projeto é editado em mais de um computador. Para nada se per
 As mais recentes primeiro. Cada entrada diz o que mudou em palavras simples, os arquivos principais e o envio
 (commit) correspondente. Os detalhes de cada regra estão no [CLAUDE.md](CLAUDE.md).
 
+### 17/12/2026 · Calendário pela janela Editar demanda
+- A janela Editar demanda (Demandas, Semana e Meu Cronômetro) ganhou a parte "Quadro e Calendário", no fim.
+- Demanda com cartão no Quadro: mostra o cartão e a coluna, e a pergunta "Adicionar ao Calendário?" com data, formato e
+  redes, igual à do cartão. O que for marcado ali grava no cartão, com histórico.
+- Demanda sem cartão: aparece "Criar cartão no Quadro" e, marcando, a mesma pergunta. O cartão nasce ligado à demanda,
+  com o responsável dela; se a demanda já foi concluída, nasce em Entregues.
+- Editar só os campos da demanda (tempo, datas etc.) não mexe no cartão.
+- Arquivos: `src/componentes/QuadroDaDemanda.jsx` (novo), `src/componentes/JanelaEditarDemanda.jsx`,
+  `src/dados/cartoes.js` (`useCartao`, `salvarPostagem`, `criarCartaoDaDemanda` com `quem`), `src/styles.css`.
+- Pendente: nada. Sem mudança no Firebase.
+
 ### 16/12/2026 · Calendário só com o que vai ser postado
 - O Calendário mostra só cartões com pelo menos uma rede (Instagram, LinkedIn, LinkedIn do CAE, YouTube, YouTube Shorts)
   ou grupo interno (WhatsApp, Lideranças, Grupos do CAE) marcado. Cartão com data e sem rede fica só no Quadro.

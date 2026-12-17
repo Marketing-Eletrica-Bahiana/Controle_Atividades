@@ -32,6 +32,9 @@ export function useCartoesDoCalendario(mes) {
   ])
 }
 
+// Um cartão só, pelo ID (a janela Editar demanda lê o cartão ligado a ela). Cartão apagado volta null.
+export const useCartao = (id) => useConsulta(id && `cartoes/${id}`, () => refCartao(id))
+
 export function useColunas() {
   const consulta = useConsulta('config/quadro', refColunas)
   return { ...consulta, dados: consulta.carregando ? null : (consulta.dados?.colunas ?? COLUNAS_PADRAO) }
@@ -49,6 +52,7 @@ export async function contarCartoesNaColuna(coluna) {
 function novoCartao(
   { titulo, coluna, etiquetas = [], responsaveis = [], prazo = null, descricao = '', caminho = '', vinculos = [], entregueEm = null, postagem = null },
   pessoa,
+  quem = pessoa.email,
 ) {
   return {
     titulo: titulo.trim(),
@@ -63,8 +67,8 @@ function novoCartao(
     ...camposDeEntrega(coluna, entregueEm ?? hojeISO()),
     vinculos,
     comentarios: [],
-    historico: [registro(pessoa.email, 'criacao')],
-    criadoPor: pessoa.email,
+    historico: [registro(quem, 'criacao')],
+    criadoPor: quem,
     criadoEm: serverTimestamp(),
     atualizadoEm: serverTimestamp(),
   }
@@ -73,7 +77,8 @@ function novoCartao(
 export const criarCartao = (dados, pessoa) => setDoc(doc(colecao()), novoCartao(dados, pessoa))
 
 // Demanda criada no cronômetro ou no lançamento manual ganha o próprio cartão, ligado a ela.
-export async function criarCartaoDaDemanda(demandaId, dados, pessoa, colunas, { concluidaEm = null } = {}) {
+// "quem" é quem criou: na janela Editar demanda, o admin pode criar o cartão da demanda de outra pessoa.
+export async function criarCartaoDaDemanda(demandaId, dados, pessoa, colunas, { concluidaEm = null, quem = pessoa.email } = {}) {
   const etiqueta = etiquetaDoPublico(dados.publico)
   const ref = doc(colecao())
   const lote = writeBatch(db)
@@ -90,6 +95,7 @@ export async function criarCartaoDaDemanda(demandaId, dados, pessoa, colunas, { 
         vinculos: [{ demandaId, area: dados.area, email: pessoa.email, nome: pessoa.nome }],
       },
       pessoa,
+      quem,
     ),
   )
   lote.update(refDemanda(demandaId), { cartaoId: ref.id })
@@ -151,6 +157,18 @@ export async function salvarCartao(cartao, novos, quem, nomeDaColuna, mostrarVal
   }
   if (!registros.length) return false
   await updateDoc(refCartao(cartao.id), { ...alteracoes, historico: arrayUnion(...registros), atualizadoEm: serverTimestamp() })
+  return true
+}
+
+// Só a postagem, pela janela Editar demanda: o mesmo que o cartão grava, com o histórico.
+export async function salvarPostagem(cartao, postagem, quem) {
+  const antes = cartao.postagem ?? (ehPostagem(cartao) ? POSTAGEM_VAZIA : null)
+  if (postagensIguais(postagem, antes)) return false
+  await updateDoc(refCartao(cartao.id), {
+    ...camposDaPostagem(postagem),
+    historico: arrayUnion(registro(quem, 'edicao', 'Postagem', resumoDaPostagem(antes), resumoDaPostagem(postagem))),
+    atualizadoEm: serverTimestamp(),
+  })
   return true
 }
 

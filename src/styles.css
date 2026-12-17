@@ -3404,3 +3404,12 @@ button.abas__item.ativo {
   height: 22px;
   font-size: 0.625rem;
 }
+
+/* Janela Editar demanda: o cartão do Quadro e a pergunta do Calendário (pedido de 17/12/2026). */
+.quadro-da-demanda {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--medio-20);
+}

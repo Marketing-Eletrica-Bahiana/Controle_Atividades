@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useAcesso } from '../acesso/ProvedorAcesso.jsx'
+import { criarCartaoDaDemanda, salvarPostagem } from '../dados/cartoes.js'
 import { editarDemanda } from '../dados/demandas.js'
 import { useListas } from '../dados/listas.js'
 import { useTipos } from '../dados/tipos.js'
-import { formatarAjustes, lerAjustes } from '../lib/datas.js'
+import { formatarAjustes, formatarData, lerAjustes } from '../lib/datas.js'
+import { entraNoCalendario, ERRO_SEM_REDE } from '../lib/postagens.js'
 import { formatarTempo, lerTempoDigitado } from '../lib/tempo.js'
 import { useAvisos } from './Avisos.jsx'
 import CampoData from './CampoData.jsx'
 import { AjudaDoTempo, CampoLista, ERRO_DO_TEMPO, ErroCampo, SimNao } from './Campos.jsx'
 import Janela from './Janela.jsx'
+import QuadroDaDemanda, { useQuadroDaDemanda } from './QuadroDaDemanda.jsx'
 
 // Janela de edição usada no Meu Cronômetro, em Demandas e em Semana. Vale também para concluídas e importadas.
 export default function JanelaEditarDemanda({ demanda, aoFechar }) {
@@ -38,6 +41,7 @@ function Formulario({ demanda, aoFechar }) {
   })
   const [erros, setErros] = useState({})
   const [salvando, setSalvando] = useState(false)
+  const quadro = useQuadroDaDemanda(demanda, dados)
   const mudar = (campo, valor) => setDados((atual) => ({ ...atual, [campo]: valor }))
 
   function trocarTipo(nome) {
@@ -59,11 +63,14 @@ function Formulario({ demanda, aoFechar }) {
       novosErros.dataEntrega = 'A entrega não pode ser antes da solicitação.'
     }
     if (demanda.status === 'concluida' && !dados.dataEntrega) novosErros.dataEntrega = 'Demanda concluída precisa da data de entrega.'
+    if (quadro.semRede) novosErros.redes = ERRO_SEM_REDE
     setErros(novosErros)
     if (Object.keys(novosErros).length) return
     const ajustesLimpos = [...new Set(datasAjuste)].filter((d) => d !== dados.dataSolicitacao && d !== dados.dataEntrega).sort()
     setSalvando(true)
     let mudou = false
+    let mudouCartao = false
+    let criouCartao = false
     const deuCerto = await executar(async () => {
       mudou = await editarDemanda(
         demanda,
@@ -82,10 +89,30 @@ function Formulario({ demanda, aoFechar }) {
         membro.email,
         tipos ?? [],
       )
+      // A postagem mora no cartão: grava nele depois da demanda, como o Meu Cronômetro faz.
+      if (quadro.temCartao && quadro.mexeu) mudouCartao = await salvarPostagem(quadro.cartao, quadro.novaPostagem, membro.email)
+      if (!quadro.temCartao && quadro.criar) {
+        await criarCartaoDaDemanda(
+          demanda.id,
+          { nome: dados.nome.trim(), publico: dados.publico, area: demanda.area, postagem: quadro.novaPostagem },
+          { email: demanda.responsavelEmail, nome: demanda.responsavelNome },
+          quadro.colunas ?? [],
+          { concluidaEm: demanda.status === 'concluida' ? dados.dataEntrega : null, quem: membro.email },
+        )
+        criouCartao = true
+      }
     })
     setSalvando(false)
-    if (deuCerto) avisar(mudou ? 'Demanda atualizada.' : 'Nada foi alterado.')
-    if (deuCerto) aoFechar()
+    if (!deuCerto) return
+    const nova = quadro.novaPostagem
+    const avisos = [
+      mudou && 'Demanda atualizada.',
+      criouCartao && 'Cartão criado no Quadro.',
+      mudouCartao && 'Cartão atualizado.',
+      (criouCartao || mudouCartao) && nova?.data && entraNoCalendario({ postagem: nova }) && `No calendário em ${formatarData(nova.data)}.`,
+    ].filter(Boolean)
+    avisar(avisos.length ? avisos.join(' ') : 'Nada foi alterado.')
+    aoFechar()
   }
 
   return (
@@ -114,6 +141,7 @@ function Formulario({ demanda, aoFechar }) {
         <input value={dados.ajustes} onChange={(e) => mudar('ajustes', e.target.value)} placeholder="Ex.: 14 e 15/09 ou 14/09/2026" aria-invalid={Boolean(erros.ajustes)} />
         <ErroCampo texto={erros.ajustes} />
       </label>
+      <QuadroDaDemanda quadro={quadro} erro={erros.redes} />
       <p className="texto-suave texto-pequeno">
         Ao salvar, o tempo economizado e o prazo são recalculados e cada mudança entra no histórico. Se a entrega mudar de mês,
         o Nº é refeito.
@@ -122,7 +150,7 @@ function Formulario({ demanda, aoFechar }) {
         <button type="button" className="botao botao--secundario" onClick={aoFechar}>
           Cancelar
         </button>
-        <button type="submit" className="botao botao--principal" disabled={salvando}>
+        <button type="submit" className="botao botao--principal" disabled={salvando || quadro.carregando}>
           Salvar
         </button>
       </div>

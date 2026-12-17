@@ -473,6 +473,12 @@ Código em `src/lib/postagens.js` (regras puras), `src/telas/postagens/` e `src/
   nasce com `postagem: null`. No cronômetro, o público Externo ou Interno e Externo continua já respondendo Sim. Data sem rede,
   rede que o calendário não acompanha (TikTok), cartão antigo só com a etiqueta e os do Trello com `redeAConfirmar` ficam fora
   do calendário e da lista Sem data, até alguém marcar a rede. "Nova postagem", no próprio calendário, também exige rede.
+- Pela janela Editar demanda (pedido da pessoa em 17/12/2026, que tentou pôr "Card - Agradecimento da Festa" no
+  calendário por ali e não tinha como): a parte "Quadro e Calendário" (`src/componentes/QuadroDaDemanda.jsx`) mostra o
+  cartão ligado à demanda (`useCartao`) e a mesma pergunta "Adicionar ao Calendário?", gravada no cartão (`salvarPostagem`,
+  com histórico) depois da demanda. Se a pessoa não mexer nessa parte, o cartão não é regravado. Demanda sem cartão (ou com
+  o cartão apagado) ganha "Criar cartão no Quadro": `criarCartaoDaDemanda` com o responsável da demanda nos vínculos e quem
+  editou no histórico (`quem`); a concluída nasce em Entregues, com a Data de Entrega.
 - A postagem é um campo do cartão, não uma coleção à parte: o calendário e o Quadro leem o mesmo dado.
 - Postagens externas em Instagram, LinkedIn, LinkedIn do CAE, YouTube e YouTube Shorts. A data de postagem é
   diferente do prazo do cartão: no Trello, 46 de 51 cartões comparados tinham datas diferentes.
@@ -492,9 +498,10 @@ Código em `src/lib/postagens.js` (regras puras), `src/telas/postagens/` e `src/
   paleta, por pedido da pessoa. O LinkedIn do CAE e os Grupos do CAE usam o ícone do CAE. Os ícones também aparecem no cartão do Quadro.
 - Cada pessoa tem uma cor de bolinha, dentro da paleta (`corDaPessoa` em `src/lib/quadro.js`), no Quadro e no
   calendário.
-- A postagem entra no calendário por quatro caminhos: botão Nova postagem ou "+" no dia; cartão (Sim em "Adicionar ao
-  Calendário?" e uma rede); Meu Cronômetro; lançamento manual. Nos dois últimos, a postagem mora no cartão: a pergunta só
-  aparece com "Criar cartão no Quadro" marcado e, no público Externo ou Interno e Externo, já vem com Sim.
+- A postagem entra no calendário por cinco caminhos: botão Nova postagem ou "+" no dia; cartão (Sim em "Adicionar ao
+  Calendário?" e uma rede); Meu Cronômetro; lançamento manual; janela Editar demanda (desde 17/12/2026). Nos três últimos, a
+  postagem mora no cartão: a pergunta só aparece com cartão ligado ou "Criar cartão no Quadro" marcado e, no Meu Cronômetro e
+  no lançamento manual, o público Externo ou Interno e Externo já vem com Sim.
 - Sem data, a postagem em andamento (com rede) fica na lista "Sem data", abaixo do calendário. Cartão gravado antes
   desta fase, sem o campo, conta como postagem se tiver a etiqueta Comunicação Externa (`ehPostagem`, usado no histórico),
   mas não entra no calendário: não tem rede.
